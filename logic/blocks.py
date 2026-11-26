@@ -3,6 +3,8 @@
 import re
 from dataclasses import dataclass, field
 
+from logic.sprite import SpriteState
+
 
 class ParamError(ValueError):
     """Неверное значение параметра блока."""
@@ -185,6 +187,7 @@ class Script:
 @dataclass
 class Project:
     scripts: list = field(default_factory=list)
+    sprite: SpriteState = field(default_factory=SpriteState)
 
     def runnable_scripts(self):
         return [s for s in self.scripts if s.event is not None]

@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from logic.blocks import COLORS, Project
 from ui.stage import StageView
 
 APP_NAME = "БлокСтарт"
@@ -48,6 +49,8 @@ class MainWindow(QMainWindow):
         buttons.addStretch()
         right.addLayout(buttons)
         self.stage = StageView()
+        self.project = Project()
+        self.stage.show_state(self.project.sprite, COLORS[self.project.sprite.color][1])
         right.addWidget(self.stage)
         right.addStretch()
         layout.addLayout(right)

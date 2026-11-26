@@ -37,7 +37,7 @@ class _Thread:
 class Interpreter:
     def __init__(self, project: Project, sprite: SpriteState | None = None):
         self.project = project
-        self.sprite = sprite or SpriteState()
+        self.sprite = sprite if sprite is not None else project.sprite
         self.active = False
         self._threads = []
 
