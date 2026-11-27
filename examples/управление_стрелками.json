@@ -1,0 +1,142 @@
+{
+  "format": "blockstart",
+  "version": 1,
+  "sprite": {
+    "x": 0,
+    "y": 0,
+    "direction": 90,
+    "visible": true,
+    "color": "orange"
+  },
+  "scripts": [
+    {
+      "x": 30,
+      "y": 30,
+      "blocks": [
+        {
+          "type": "on_start",
+          "params": {}
+        },
+        {
+          "type": "goto",
+          "params": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "type": "show",
+          "params": {}
+        },
+        {
+          "type": "say",
+          "params": {
+            "text": "Стрелки — двигать, пробел — цвет"
+          }
+        }
+      ]
+    },
+    {
+      "x": 30,
+      "y": 200,
+      "blocks": [
+        {
+          "type": "on_key",
+          "params": {
+            "key": "up"
+          }
+        },
+        {
+          "type": "move",
+          "params": {
+            "steps": 15
+          }
+        }
+      ]
+    },
+    {
+      "x": 30,
+      "y": 290,
+      "blocks": [
+        {
+          "type": "on_key",
+          "params": {
+            "key": "down"
+          }
+        },
+        {
+          "type": "move",
+          "params": {
+            "steps": -15
+          }
+        }
+      ]
+    },
+    {
+      "x": 30,
+      "y": 380,
+      "blocks": [
+        {
+          "type": "on_key",
+          "params": {
+            "key": "left"
+          }
+        },
+        {
+          "type": "turn",
+          "params": {
+            "degrees": 15
+          }
+        }
+      ]
+    },
+    {
+      "x": 30,
+      "y": 470,
+      "blocks": [
+        {
+          "type": "on_key",
+          "params": {
+            "key": "right"
+          }
+        },
+        {
+          "type": "turn",
+          "params": {
+            "degrees": -15
+          }
+        }
+      ]
+    },
+    {
+      "x": 30,
+      "y": 560,
+      "blocks": [
+        {
+          "type": "on_key",
+          "params": {
+            "key": "space"
+          }
+        },
+        {
+          "type": "set_color",
+          "params": {
+            "color": "green"
+          }
+        },
+        {
+          "type": "wait",
+          "params": {
+            "seconds": 0.5
+          }
+        },
+        {
+          "type": "set_color",
+          "params": {
+            "color": "orange"
+          }
+        }
+      ]
+    }
+  ]
+}

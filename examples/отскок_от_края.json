@@ -1,0 +1,72 @@
+{
+  "format": "blockstart",
+  "version": 1,
+  "sprite": {
+    "x": 0,
+    "y": 0,
+    "direction": 0,
+    "visible": true,
+    "color": "orange"
+  },
+  "scripts": [
+    {
+      "x": 30,
+      "y": 30,
+      "blocks": [
+        {
+          "type": "on_start",
+          "params": {}
+        },
+        {
+          "type": "goto",
+          "params": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "type": "turn",
+          "params": {
+            "degrees": 30
+          }
+        },
+        {
+          "type": "set_color",
+          "params": {
+            "color": "blue"
+          }
+        },
+        {
+          "type": "forever",
+          "params": {},
+          "children": [
+            {
+              "type": "move",
+              "params": {
+                "steps": 6
+              }
+            },
+            {
+              "type": "if_edge",
+              "params": {},
+              "children": [
+                {
+                  "type": "turn",
+                  "params": {
+                    "degrees": 135
+                  }
+                },
+                {
+                  "type": "move",
+                  "params": {
+                    "steps": 6
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

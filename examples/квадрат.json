@@ -1,0 +1,68 @@
+{
+  "format": "blockstart",
+  "version": 1,
+  "sprite": {
+    "x": 0,
+    "y": 0,
+    "direction": 0,
+    "visible": true,
+    "color": "orange"
+  },
+  "scripts": [
+    {
+      "x": 30,
+      "y": 30,
+      "blocks": [
+        {
+          "type": "on_start",
+          "params": {}
+        },
+        {
+          "type": "goto",
+          "params": {
+            "x": -50,
+            "y": -50
+          }
+        },
+        {
+          "type": "say",
+          "params": {
+            "text": "Обхожу квадрат"
+          }
+        },
+        {
+          "type": "repeat",
+          "params": {
+            "times": 4
+          },
+          "children": [
+            {
+              "type": "move",
+              "params": {
+                "steps": 100
+              }
+            },
+            {
+              "type": "wait",
+              "params": {
+                "seconds": 0.5
+              }
+            },
+            {
+              "type": "turn",
+              "params": {
+                "degrees": 90
+              }
+            }
+          ]
+        },
+        {
+          "type": "say",
+          "params": {
+            "text": "Готово!"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,11 +1,13 @@
 """Главное окно: палитра, рабочая область, сцена и панель кода."""
 
 import time
+from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
+    QFileDialog,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -17,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from data.project_file import FILE_FILTER, ProjectFileError, load_project, save_project
 from logic.blocks import COLORS, KEYS, ParamError, Project
 from logic.codegen import generate
 from logic.interpreter import Interpreter, ScriptError
@@ -27,6 +30,7 @@ from ui.workspace import Workspace
 
 APP_NAME = "БлокСтарт"
 TICK_MS = 30   # примерно 33 кадра в секунду
+EXAMPLES_DIR = Path(__file__).resolve().parent.parent / "examples"
 
 # Клавиши Qt -> имена клавиш в блоке «при нажатии клавиши».
 QT_KEYS = {"space": Qt.Key_Space, "left": Qt.Key_Left, "right": Qt.Key_Right,
@@ -39,6 +43,8 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(APP_NAME)
         self.resize(1300, 820)
         self.interpreter = None
+        self.path = None
+        self.modified = False
         self.timer = QTimer(self)
         self.timer.setInterval(TICK_MS)
         self.timer.timeout.connect(self.tick)
@@ -60,6 +66,7 @@ class MainWindow(QMainWindow):
         layout.addLayout(self._build_right_panel())
         self.setCentralWidget(central)
         self._add_key_shortcuts()
+        self._build_menu()
         self.set_project(Project())
 
     def _build_right_panel(self):
@@ -76,9 +83,11 @@ class MainWindow(QMainWindow):
             button.setFocusPolicy(Qt.NoFocus)   # чтобы пробел не нажимал кнопку
             buttons.addWidget(button)
         buttons.addStretch()
-        self.status = QLabel()
-        buttons.addWidget(self.status)
         right.addLayout(buttons)
+        self.status = QLabel()
+        self.status.setMinimumWidth(200)
+        self.status.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.statusBar().addPermanentWidget(self.status)
 
         self.stage = StageView()
         right.addWidget(self.stage)
@@ -108,20 +117,103 @@ class MainWindow(QMainWindow):
             shortcut = QShortcut(QKeySequence(qt_key), self)
             shortcut.activated.connect(lambda n=name: self.on_key(n))
 
-    # ----- проект -----
+    def _build_menu(self):
+        menu = self.menuBar().addMenu("Файл")
+        menu.addAction("Новый проект", QKeySequence.New, self.new_project)
+        menu.addAction("Открыть…", QKeySequence.Open, self.open_project)
+        menu.addAction("Сохранить", QKeySequence.Save, self.save)
+        menu.addAction("Сохранить как…", QKeySequence("Ctrl+Shift+S"), self.save_as)
+        examples = menu.addMenu("Примеры")
+        for path in sorted(EXAMPLES_DIR.glob("*.json")):
+            examples.addAction(path.stem, lambda p=path: self.open_project(p, example=True))
+        menu.addSeparator()
+        menu.addAction("Выход", self.close)
 
-    def set_project(self, project):
-        self.stop()
+    # ----- проект и файлы -----
+
+    def set_project(self, project, path=None, title=None):
+        self.stop(keep_status=True)
+        self.status.setText("")
         self.project = project
+        self.path = path
+        self.untitled = title or "Новый проект"
         self.workspace.set_project(project)
         self.show_sprite()
         self.update_code()
+        self.set_modified(False)
+
+    def set_modified(self, value):
+        self.modified = value
+        name = Path(self.path).name if self.path else self.untitled
+        self.setWindowTitle(f"{name}{'*' if value else ''} — {APP_NAME}")
 
     def on_blocks_changed(self, structure):
         # пока скрипт выполняется, менять его нельзя: останавливаем
         if structure and self.timer.isActive():
             self.stop()
         self.update_code()
+        self.set_modified(True)
+
+    def maybe_save(self):
+        """Спрашивает о несохранённых изменениях. False — пользователь передумал."""
+        if not self.modified:
+            return True
+        answer = QMessageBox.question(
+            self, APP_NAME, "Сохранить изменения в проекте?",
+            QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel)
+        if answer == QMessageBox.Save:
+            return self.save()
+        return answer == QMessageBox.Discard
+
+    def new_project(self):
+        if self.maybe_save():
+            self.set_project(Project())
+
+    def open_project(self, path=None, example=False):
+        if not self.maybe_save():
+            return
+        if not path:
+            path, _ = QFileDialog.getOpenFileName(self, "Открыть проект", "", FILE_FILTER)
+            if not path:
+                return
+        try:
+            project = load_project(path)
+        except ProjectFileError as err:
+            QMessageBox.critical(self, "Не удалось открыть проект",
+                                 f"{Path(path).name}\n\n{err}")
+            return
+        # пример открываем как новый проект, чтобы случайно не перезаписать его
+        if example:
+            self.set_project(project, title=f"{Path(path).stem} (пример)")
+        else:
+            self.set_project(project, str(path))
+
+    def save(self):
+        if self.path is None:
+            return self.save_as()
+        try:
+            save_project(self.project, self.path)
+        except ProjectFileError as err:
+            QMessageBox.critical(self, "Не удалось сохранить проект", str(err))
+            return False
+        self.set_modified(False)
+        return True
+
+    def save_as(self):
+        path, _ = QFileDialog.getSaveFileName(self, "Сохранить проект", "проект.json", FILE_FILTER)
+        if not path:
+            return False
+        if not path.lower().endswith(".json"):
+            path += ".json"
+        self.path = path
+        return self.save()
+
+    def closeEvent(self, event):
+        if self.maybe_save():
+            self.stop()
+            event.accept()
+        else:
+            event.ignore()
 
     def update_code(self):
         self.code_view.setPlainText(generate(self.project))
@@ -163,7 +255,7 @@ class MainWindow(QMainWindow):
             self.interpreter.stop()
             self.interpreter = None
         if not keep_status:
-            self.status.setText("Остановлено" if hasattr(self, "project") else "")
+            self.status.setText("Остановлено")
 
     def on_key(self, name):
         if self.interpreter is not None and self.interpreter.active:

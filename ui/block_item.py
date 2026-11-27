@@ -3,7 +3,7 @@
 import re
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QFontMetrics, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QComboBox,
     QGraphicsObject,
@@ -25,6 +25,7 @@ MIN_W = 90
 
 FIELD_STYLE = ("QLineEdit { background: white; border: 1px solid #888; border-radius: 9px;"
                " padding: 0 4px; font: 10pt 'Segoe UI'; }")
+FIELD_FONT = QFont("Segoe UI", 10)
 FIELD_ERROR_STYLE = FIELD_STYLE.replace("background: white", "background: #ffb3b3")
 
 
@@ -77,8 +78,8 @@ class BlockItem(QGraphicsObject):
         return edit
 
     def _fit(self, edit):
-        width = QFontMetrics(edit.font()).horizontalAdvance(edit.text() or " ") + 20
-        edit.setFixedWidth(max(34, min(width, 260)))
+        width = QFontMetrics(FIELD_FONT).horizontalAdvance(edit.text() or " ") + 24
+        edit.setFixedWidth(max(34, min(width, 300)))
 
     def _on_edit(self, param, raw, widget):
         try:
