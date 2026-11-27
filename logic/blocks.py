@@ -191,3 +191,58 @@ class Project:
 
     def runnable_scripts(self):
         return [s for s in self.scripts if s.event is not None]
+
+    # ----- правка скриптов мышью -----
+
+    def locate(self, block):
+        """Находит список, в котором лежит блок: (список, индекс, скрипт)."""
+        def search(blocks):
+            for i, b in enumerate(blocks):
+                if b is block:
+                    return blocks, i
+                found = search(b.children)
+                if found:
+                    return found
+            return None
+
+        for script in self.scripts:
+            found = search(script.blocks)
+            if found:
+                return (*found, script)
+        raise ValueError("блок не найден в проекте")
+
+    def detach(self, block, x, y):
+        """Отрывает блок вместе с блоками под ним в отдельный скрипт."""
+        blocks, i, script = self.locate(block)
+        if blocks is script.blocks and i == 0:
+            script.x, script.y = x, y
+            return script
+        new = Script(blocks[i:], x, y)
+        del blocks[i:]
+        self.scripts.append(new)
+        return new
+
+    def can_attach(self, script, target, index):
+        """Можно ли вставить скрипт в список target на место index.
+
+        Событие ставится только наверх скрипта без события,
+        а над событием ничего поставить нельзя.
+        """
+        owner = next((s for s in self.scripts if s.blocks is target), None)
+        if script.event is not None:
+            return owner is not None and index == 0 and owner.event is None
+        if owner is not None and index == 0 and owner.event is not None:
+            return False
+        return True
+
+    def attach(self, script, target, index):
+        """Вставляет блоки скрипта в target; сам скрипт исчезает."""
+        target[index:index] = script.blocks
+        self.scripts.remove(script)
+
+    def remove_block(self, block):
+        """Удаляет один блок (с вложенными), блоки под ним поднимаются."""
+        blocks, i, script = self.locate(block)
+        del blocks[i]
+        if not script.blocks:
+            self.scripts.remove(script)
