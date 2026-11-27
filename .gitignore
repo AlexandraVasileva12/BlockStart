@@ -7,3 +7,7 @@ __pycache__/
 build/
 dist/
 Thumbs.db
+
+# материалы записки хранятся только локально
+zapiska/
+docs/
