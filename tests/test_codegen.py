@@ -101,6 +101,8 @@ def test_simple_lines_and_comments():
     assert "    sprite.forward(10)  # шагнуть на 10" in code
     assert '    print("Привет")  # сказать Привет' in code
     assert "    time.sleep(0.5)" in code
+    color = generate(Project([start(block("set_color", color="green"))]))
+    assert 'sprite.color("green")  # сменить цвет на зелёный' in color
     assert code.startswith("import time\nimport turtle")
     assert code.rstrip().endswith("on_start()\nturtle.done()")
 

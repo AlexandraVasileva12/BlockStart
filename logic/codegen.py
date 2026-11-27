@@ -8,7 +8,7 @@
 
 import json
 
-from logic.blocks import KEYS, ParamError, parse_param
+from logic.blocks import COLORS, KEYS, ParamError, parse_param
 
 INDENT = "    "
 
@@ -39,6 +39,8 @@ def _comment(block):
         shown = block.params.get(p.name, p.default)
         if p.kind == "key":
             shown = KEYS.get(shown, shown)
+        elif p.kind == "color" and shown in COLORS:
+            shown = COLORS[shown][0]
         text = text.replace("{" + p.name + "}", str(shown))
     return f"  # {text}"
 
