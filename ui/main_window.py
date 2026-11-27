@@ -1,11 +1,8 @@
 """Главное окно: палитра, рабочая область и сцена."""
 
 from PySide6.QtWidgets import (
-    QGraphicsScene,
-    QGraphicsView,
     QGroupBox,
     QHBoxLayout,
-    QLabel,
     QMainWindow,
     QPushButton,
     QVBoxLayout,
@@ -13,7 +10,9 @@ from PySide6.QtWidgets import (
 )
 
 from logic.blocks import COLORS, Project
+from ui.palette import Palette
 from ui.stage import StageView
+from ui.workspace import Workspace
 
 APP_NAME = "БлокСтарт"
 
@@ -22,21 +21,18 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(APP_NAME)
-        self.resize(1280, 720)
+        self.resize(1300, 820)
 
         central = QWidget()
         layout = QHBoxLayout(central)
 
-        self.palette_box = QGroupBox("Блоки")
-        self.palette_box.setFixedWidth(220)
-        palette_layout = QVBoxLayout(self.palette_box)
-        palette_layout.addWidget(QLabel("Палитра блоков"))
-        palette_layout.addStretch()
-        layout.addWidget(self.palette_box)
+        self.palette = Palette()
+        layout.addWidget(self.palette)
 
         self.workspace_box = QGroupBox("Скрипт")
         workspace_layout = QVBoxLayout(self.workspace_box)
-        self.workspace = QGraphicsView(QGraphicsScene(self))
+        self.workspace = Workspace()
+        self.workspace.palette_widget = self.palette
         workspace_layout.addWidget(self.workspace)
         layout.addWidget(self.workspace_box, stretch=1)
 
@@ -49,10 +45,18 @@ class MainWindow(QMainWindow):
         buttons.addStretch()
         right.addLayout(buttons)
         self.stage = StageView()
-        self.project = Project()
-        self.stage.show_state(self.project.sprite, COLORS[self.project.sprite.color][1])
         right.addWidget(self.stage)
         right.addStretch()
         layout.addLayout(right)
 
         self.setCentralWidget(central)
+        self.set_project(Project())
+
+    def set_project(self, project):
+        self.project = project
+        self.workspace.set_project(project)
+        self.show_sprite()
+
+    def show_sprite(self):
+        sprite = self.project.sprite
+        self.stage.show_state(sprite, COLORS[sprite.color][1])
