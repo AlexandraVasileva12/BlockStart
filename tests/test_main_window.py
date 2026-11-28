@@ -59,3 +59,13 @@ def test_bad_param_during_run_stops_with_message(window):
     wait(window, 0.2)
     assert not window.timer.isActive()
     assert "шаги" in window.status.text()
+
+
+@pytest.mark.parametrize("x, y", [(240, 180), (-240, -180), (240, -180), (0, 0)])
+def test_speech_bubble_stays_on_stage(window, x, y):
+    window.set_project(start_script(Block.create("goto", x=x, y=y),
+                                    Block.create("say", text="Я у края сцены!")))
+    window.run()
+    wait(window, 0.2)
+    bubble = window.stage.bubble.sceneBoundingRect()
+    assert window.stage.scene().sceneRect().contains(bubble)

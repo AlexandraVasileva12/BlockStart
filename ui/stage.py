@@ -63,4 +63,8 @@ class StageView(QGraphicsView):
             self.sprite.set_color(hex_color)
         self.bubble.setText(state.speech)
         self.bubble.setVisible(state.visible and bool(state.speech))
-        self.bubble.setPos(state.x + 18, -state.y - 42)
+        # реплика справа сверху от спрайта, но не выходит за края сцены
+        size = self.bubble.boundingRect()
+        x = min(state.x + 18, STAGE_WIDTH / 2 - size.width())
+        y = max(-state.y - 42, -STAGE_HEIGHT / 2)
+        self.bubble.setPos(max(x, -STAGE_WIDTH / 2), min(y, STAGE_HEIGHT / 2 - size.height()))
