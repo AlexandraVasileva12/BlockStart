@@ -23,8 +23,9 @@ PAD = 8
 GAP = 5
 MIN_W = 90
 
-FIELD_STYLE = ("QLineEdit { background: white; border: 1px solid #888; border-radius: 9px;"
-               " padding: 0 4px; font: 10pt 'Segoe UI'; }")
+# цвет текста задаём явно: в тёмной теме Windows он иначе светлый на белом фоне
+FIELD_STYLE = ("QLineEdit { background: white; color: black; border: 1px solid #888;"
+               " border-radius: 9px; padding: 0 4px; font: 10pt 'Segoe UI'; }")
 FIELD_FONT = QFont("Segoe UI", 10)
 FIELD_ERROR_STYLE = FIELD_STYLE.replace("background: white", "background: #ffb3b3")
 

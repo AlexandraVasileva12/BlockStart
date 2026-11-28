@@ -78,3 +78,22 @@ def test_code_panel_follows_sprite_after_run(window):
     assert "sprite.goto(100, 0)" in window.code_view.toPlainText()
     window.reset_sprite()
     assert "sprite.goto(0, 0)" in window.code_view.toPlainText()
+
+
+def test_field_text_is_dark_on_white(window):
+    """В тёмной теме Windows текст в белом поле блока тоже должен быть тёмным."""
+    from PySide6.QtGui import QColor, QPalette
+    app = QApplication.instance()
+    saved = app.palette()
+    dark = QPalette(saved)
+    dark.setColor(QPalette.Text, QColor("white"))
+    dark.setColor(QPalette.Base, QColor("#202020"))
+    app.setPalette(dark)
+    move = Block.create("move", steps=42)
+    window.set_project(start_script(move))
+    item = window.workspace.items[id(move)]
+    edit = next(part[2].widget() for part in item.parts if part[0] == "param")
+    edit.ensurePolished()
+    color = edit.palette().color(QPalette.Text)
+    app.setPalette(saved)
+    assert color.lightness() < 100
