@@ -164,7 +164,7 @@ def test_bad_param_is_marked_but_code_compiles():
     [block("goto", x=230, y=0), block("if_edge", children=[block("turn", degrees=180)]),
      block("move", steps=20)],
     [block("set_color", color="blue"), block("hide")],
-])
+], ids=["move-turn", "square", "goto-wait", "edge-bounce", "looks"])
 def test_generated_code_matches_interpreter(blocks, monkeypatch):
     """Сгенерированная программа приводит спрайт туда же, куда интерпретатор."""
     project = Project([start(*blocks)], SpriteState(x=10, y=-20, direction=30))

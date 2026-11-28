@@ -37,7 +37,8 @@ def test_float_param_accepts_comma():
     ("say", "text", "а" * 101, "длиннее"),
     ("set_color", "color", "розовый", "неизвестный цвет"),
     ("on_key", "key", "F13", "неизвестная клавиша"),
-])
+], ids=["not-number", "empty", "not-integer", "negative-times", "x-out-of-stage",
+        "wait-too-long", "text-too-long", "unknown-color", "unknown-key"])
 def test_bad_params(block_type, name, value, message):
     b = Block.create(block_type)
     with pytest.raises(ParamError, match=message):

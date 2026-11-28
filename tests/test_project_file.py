@@ -106,7 +106,9 @@ def broken(change):
      "нельзя вкладывать"),
     (broken(lambda d: d["sprite"].update(color="золотой")), "неизвестный цвет"),
     (broken(lambda d: d["sprite"].update(visible="да")), "неверный тип"),
-])
+], ids=["not-a-dict", "no-format", "newer-version", "no-scripts", "scripts-not-list",
+        "script-without-x", "unknown-block", "bad-param", "bad-nested-param", "extra-param",
+        "children-in-simple-block", "unknown-color", "visible-not-bool"])
 def test_invalid_structure(data, message):
     with pytest.raises(ProjectFileError, match=message):
         project_from_dict(data)
