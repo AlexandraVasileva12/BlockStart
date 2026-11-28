@@ -264,6 +264,9 @@ class MainWindow(QMainWindow):
             self.interpreter = None
         if not keep_status:
             self.status.setText("Остановлено")
+        # спрайт мог переместиться, а код начинается с его положения
+        if hasattr(self, "project"):
+            self.update_code()
 
     def on_key(self, name):
         if self.interpreter is not None and self.interpreter.active:
@@ -276,3 +279,4 @@ class MainWindow(QMainWindow):
         s.x = s.y = s.direction = 0
         s.visible, s.speech = True, ""
         self.show_sprite()
+        self.update_code()

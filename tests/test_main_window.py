@@ -69,3 +69,12 @@ def test_speech_bubble_stays_on_stage(window, x, y):
     wait(window, 0.2)
     bubble = window.stage.bubble.sceneBoundingRect()
     assert window.stage.scene().sceneRect().contains(bubble)
+
+
+def test_code_panel_follows_sprite_after_run(window):
+    window.set_project(start_script(Block.create("move", steps=100)))
+    window.run()
+    wait(window, 0.2)
+    assert "sprite.goto(100, 0)" in window.code_view.toPlainText()
+    window.reset_sprite()
+    assert "sprite.goto(0, 0)" in window.code_view.toPlainText()
