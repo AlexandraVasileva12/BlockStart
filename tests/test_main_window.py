@@ -1,0 +1,46 @@
+import time
+
+import pytest
+from PySide6.QtCore import QEventLoop
+from PySide6.QtWidgets import QApplication, QMessageBox
+
+from logic.blocks import Block, Project, Script
+from ui.main_window import MainWindow
+
+
+@pytest.fixture
+def window(monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    messages = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a: messages.append(a[1:]))
+    w = MainWindow()
+    w.messages = messages
+    w.show()
+    w.app = app
+    yield w
+    w.modified = False
+    w.close()
+
+
+def wait(w, seconds):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        w.app.processEvents(QEventLoop.AllEvents, 20)
+
+
+def start_script(*blocks):
+    return Project([Script([Block.create("on_start"), *blocks], 30, 30)])
+
+
+def test_empty_project_shows_warning(window):
+    window.run()
+    assert window.messages and "пуст" in window.messages[0][1]
+    assert not window.timer.isActive()
+
+
+def test_run_moves_sprite_and_finishes(window):
+    window.set_project(start_script(Block.create("move", steps=50)))
+    window.run()
+    wait(window, 0.2)
+    assert window.project.sprite.x == 50
+    assert window.status.text() == "Готово"
