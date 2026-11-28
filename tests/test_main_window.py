@@ -44,3 +44,18 @@ def test_run_moves_sprite_and_finishes(window):
     wait(window, 0.2)
     assert window.project.sprite.x == 50
     assert window.status.text() == "Готово"
+
+
+def test_bad_param_during_run_stops_with_message(window):
+    loop = Block.create("forever")
+    loop.children = [Block.create("move", steps=2)]
+    window.set_project(start_script(loop))
+    window.run()
+    wait(window, 0.1)
+    item = window.workspace.items[id(loop.children[0])]
+    edit = next(part[2].widget() for part in item.parts if part[0] == "param")
+    edit.setText("")
+    edit.textEdited.emit("")      # ученик стёр число в блоке
+    wait(window, 0.2)
+    assert not window.timer.isActive()
+    assert "шаги" in window.status.text()

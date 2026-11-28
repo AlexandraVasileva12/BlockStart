@@ -148,9 +148,17 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"{name}{'*' if value else ''} — {APP_NAME}")
 
     def on_blocks_changed(self, structure):
-        # пока скрипт выполняется, менять его нельзя: останавливаем
-        if structure and self.timer.isActive():
-            self.stop()
+        if self.timer.isActive():
+            if structure:
+                # переставлять блоки во время выполнения нельзя: останавливаем
+                self.stop()
+            else:
+                # числа можно менять на ходу, но неверное значение остановит скрипт
+                try:
+                    self.interpreter.check()
+                except (ScriptError, ParamError) as err:
+                    self.stop(keep_status=True)
+                    self.status.setText(f"Остановлено: {err}")
         self.update_code()
         self.set_modified(True)
 
