@@ -120,6 +120,8 @@ def parse_param(spec: BlockSpec, param: ParamSpec, value):
             raise ParamError(f"{where}: текст длиннее {param.max_value} символов.")
         return value
     if param.kind == "color":
+        if not isinstance(value, str):
+            raise ParamError(f"{where} должен быть строкой с названием цвета.")
         if value not in COLORS:
             raise ParamError(f"{where}: неизвестный цвет «{value}».")
         return value

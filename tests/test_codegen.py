@@ -24,7 +24,7 @@ class FakeTurtle:
     """Заменяет turtle.Turtle: запоминает положение, ничего не рисует."""
 
     def __init__(self):
-        self.x = self.y = self.heading = 0.0
+        self.x = self.y = self._heading = 0.0
         self.visible = True
         self.pen_color = None
 
@@ -32,14 +32,17 @@ class FakeTurtle:
         pass
 
     def forward(self, d):
-        self.x += d * math.cos(math.radians(self.heading))
-        self.y += d * math.sin(math.radians(self.heading))
+        self.x += d * math.cos(math.radians(self._heading))
+        self.y += d * math.sin(math.radians(self._heading))
 
     def left(self, a):
-        self.heading = (self.heading + a) % 360
+        self._heading = (self._heading + a) % 360
 
     def setheading(self, a):
-        self.heading = a
+        self._heading = a
+
+    def heading(self):
+        return self._heading
 
     def goto(self, x, y):
         self.x, self.y = x, y
@@ -98,12 +101,14 @@ def test_simple_lines_and_comments():
     code = generate(Project([start(block("move", steps=10), block("say", text="Привет"),
                                    block("wait", seconds=0.5))]))
     assert "def on_start():  # при запуске" in code
-    assert "    sprite.forward(10)  # шагнуть на 10" in code
+    assert "    move(10)  # шагнуть на 10" in code
     assert '    print("Привет")  # сказать Привет' in code
     assert "    time.sleep(0.5)" in code
     color = generate(Project([start(block("set_color", color="green"))]))
     assert 'sprite.color("green")  # сменить цвет на зелёный' in color
-    assert code.startswith("import time\nimport turtle")
+    assert code.startswith("import math\nimport time\nimport turtle")
+    assert "def move(steps):" in code
+    assert "def move(" not in color and "import math" not in color
     assert code.rstrip().endswith("on_start()\nturtle.done()")
 
 
@@ -139,7 +144,7 @@ def test_key_scripts():
 def test_loose_blocks_are_skipped():
     loose = Script([block("move", steps=99)])
     code = generate(Project([start(block("move", steps=1)), loose]))
-    assert "forward(99)" not in code
+    assert "move(99)" not in code
 
 
 def test_quotes_in_text_are_escaped():
@@ -177,9 +182,44 @@ def test_generated_code_matches_interpreter(blocks, monkeypatch):
     s = it.sprite
     assert turtle_sprite.x == pytest.approx(s.x, abs=1e-4)
     assert turtle_sprite.y == pytest.approx(s.y, abs=1e-4)
-    assert turtle_sprite.heading % 360 == pytest.approx(s.direction)
+    assert turtle_sprite.heading() % 360 == pytest.approx(s.direction)
     assert turtle_sprite.visible == s.visible
     assert turtle_sprite.pen_color == s.color
+
+
+@pytest.mark.parametrize("direction, steps, expected", [
+    (0, 300, (240, 0)),
+    (0, -300, (-240, 0)),
+    (90, 300, (0, 180)),
+    (90, -300, (0, -180)),
+    (45, 300, (212.132034, 180)),
+])
+def test_move_stays_on_stage(direction, steps, expected, monkeypatch):
+    project = Project([start(block("move", steps=steps))], SpriteState(direction=direction))
+    sprite, _ = run_generated(generate(project), monkeypatch)
+    it = Interpreter(project)
+    it.start(0)
+    it.run_until_idle()
+    assert (it.sprite.x, it.sprite.y) == expected
+    assert (sprite.x, sprite.y) == expected
+
+
+@pytest.mark.parametrize("direction, steps, turn", [
+    (0, 221, 0), (0, 222, 180),
+    (90, 161, 0), (90, 162, 180),
+])
+def test_turn_at_stage_edge(direction, steps, turn, monkeypatch):
+    # При проверке касания учитывается радиус спрайта, а не только его центр.
+    script = start(block("move", steps=steps),
+                   block("if_edge", children=[block("turn", degrees=180)]),
+                   block("move", steps=10))
+    project = Project([script], SpriteState(direction=direction))
+    sprite, _ = run_generated(generate(project), monkeypatch)
+    it = Interpreter(project)
+    it.start(0)
+    it.run_until_idle()
+    assert sprite.heading() == it.sprite.direction == direction + turn
+    assert (sprite.x, sprite.y) == (it.sprite.x, it.sprite.y)
 
 
 def test_generated_key_handler_runs(monkeypatch):

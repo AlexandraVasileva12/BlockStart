@@ -77,6 +77,15 @@ def test_binary_file(tmp_path):
         load_project(path)
 
 
+def test_color_array_in_project_file(tmp_path):
+    data = project_to_dict(sample_project())
+    data["scripts"][1]["blocks"][1]["params"]["color"] = ["green"]
+    path = tmp_path / "p.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ProjectFileError, match="Скрипт 2, блок 2: .*параметр «цвет»"):
+        load_project(path)
+
+
 def good():
     return project_to_dict(sample_project())
 

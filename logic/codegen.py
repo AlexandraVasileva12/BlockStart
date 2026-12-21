@@ -9,14 +9,15 @@
 import json
 
 from logic.blocks import COLORS, KEYS, ParamError, parse_param
+from logic.sprite import HALF_HEIGHT, HALF_WIDTH, SPRITE_RADIUS
 
 INDENT = "    "
 
 # Названия клавиш в модуле turtle (Tk) отличаются от наших.
 TK_KEYS = {"space": "space", "left": "Left", "right": "Right", "up": "Up", "down": "Down"}
 
-EDGE_X = 240 - 18
-EDGE_Y = 180 - 18
+EDGE_X = HALF_WIDTH - SPRITE_RADIUS
+EDGE_Y = HALF_HEIGHT - SPRITE_RADIUS
 
 
 def _value(block, name):
@@ -48,6 +49,7 @@ def _comment(block):
 class _Writer:
     def __init__(self):
         self.lines = []
+        self.uses_move = False
         self.uses_time = False
         self.uses_edge = False
 
@@ -58,7 +60,8 @@ class _Writer:
         match block.type:
             case "move":
                 v, bad = _value(block, "steps")
-                line = f"sprite.forward({v})"
+                line = f"move({v})"
+                self.uses_move = True
             case "turn":
                 v, bad = _value(block, "degrees")
                 line = f"sprite.left({v})"
@@ -140,19 +143,31 @@ def generate(project):
 
     s = project.sprite
     out = []
+    if w.uses_move:
+        out.append("import math")
     if w.uses_time:
         out.append("import time")
     out += ["import turtle", "",
             "screen = turtle.Screen()",
-            "screen.setup(480, 360)",
+            f"screen.setup({2 * HALF_WIDTH}, {2 * HALF_HEIGHT})",
             "sprite = turtle.Turtle()",
             "sprite.penup()",
-            f"sprite.goto({s.x:g}, {s.y:g})",
+            f"sprite.goto({s.x:.12g}, {s.y:.12g})",
             f"sprite.setheading({s.direction:g})",
             f'sprite.color("{s.color}")']
     if not s.visible:
         out.append("sprite.hideturtle()")
     out.append("")
+    if w.uses_move:
+        out += ["", "def move(steps):",
+                f"{INDENT}rad = math.radians(sprite.heading())",
+                f"{INDENT}x = sprite.xcor() + steps * math.cos(rad)",
+                f"{INDENT}y = sprite.ycor() + steps * math.sin(rad)",
+                f"{INDENT}# Центр спрайта остаётся в пределах сцены.",
+                f"{INDENT}x = max(-{HALF_WIDTH}, min({HALF_WIDTH}, x))",
+                f"{INDENT}y = max(-{HALF_HEIGHT}, min({HALF_HEIGHT}, y))",
+                f"{INDENT}sprite.goto(round(x, 6), round(y, 6))",
+                ""]
     if w.uses_edge:
         out += ["", "def touching_edge():",
                 f"{INDENT}return abs(sprite.xcor()) >= {EDGE_X} or abs(sprite.ycor()) >= {EDGE_Y}",
