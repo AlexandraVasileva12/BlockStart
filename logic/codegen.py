@@ -71,6 +71,7 @@ def _comment(block):
         elif p.kind == "color" and shown in COLORS:
             shown = COLORS[shown][0]
         text = text.replace("{" + p.name + "}", str(shown))
+    text = text.replace("\r", r"\r").replace("\n", r"\n")
     return f"  # {text}"
 
 

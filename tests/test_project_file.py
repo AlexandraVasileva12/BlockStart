@@ -162,3 +162,26 @@ def test_sprite_outside_stage_is_clamped():
 def test_sprite_section_optional():
     data = broken(lambda d: d.pop("sprite"))
     assert project_from_dict(data).sprite == SpriteState()
+
+
+@pytest.mark.parametrize("version", [True, False, 0, -1, "1", 1.0],
+                         ids=["true", "false", "zero", "negative", "string", "float"])
+def test_bad_project_version(version, tmp_path):
+    path = tmp_path / "version.json"
+    path.write_text(json.dumps(broken(lambda d: d.update(version=version))), encoding="utf-8")
+    with pytest.raises(ProjectFileError, match="поле «version»"):
+        load_project(path)
+
+
+@pytest.mark.parametrize("value, message", [
+    (None, "поле «sprite»"),
+    (False, "поле «sprite»"),
+    ([], "поле «sprite»"),
+    ("", "поле «sprite»"),
+    ({}, "Спрайт: нет поля «x»"),
+], ids=["null", "false", "array", "string", "empty-object"])
+def test_bad_sprite_section(value, message, tmp_path):
+    path = tmp_path / "sprite.json"
+    path.write_text(json.dumps(broken(lambda d: d.update(sprite=value))), encoding="utf-8")
+    with pytest.raises(ProjectFileError, match=message):
+        load_project(path)

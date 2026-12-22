@@ -4,6 +4,7 @@ import types
 
 import pytest
 
+from data.project_file import load_project, save_project
 from logic.blocks import Block, Project, Script
 from logic.codegen import generate
 from logic.interpreter import Interpreter
@@ -161,6 +162,17 @@ def test_quotes_in_text_are_escaped():
     code = generate(Project([start(block("say", text='Он сказал "да"'))]))
     compile(code, "<generated>", "exec")
     assert r'print("Он сказал \"да\"")' in code
+
+
+@pytest.mark.parametrize("line_break", ["\n", "\r\n", "\r"], ids=["lf", "crlf", "cr"])
+def test_say_with_line_break_from_file(line_break, tmp_path, monkeypatch, capsys):
+    text = f"Строка 1{line_break}Строка 2"
+    path = tmp_path / "speech.json"
+    save_project(Project([start(block("say", text=text))]), path)
+
+    code = generate(load_project(path))
+    run_generated(code, monkeypatch)
+    assert capsys.readouterr().out == text + "\n"
 
 
 def test_bad_param_is_marked_but_code_compiles():

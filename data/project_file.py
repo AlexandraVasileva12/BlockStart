@@ -87,13 +87,15 @@ def project_from_dict(data):
     if data.get("format") != FORMAT_NAME:
         raise ProjectFileError("Файл не похож на проект БлокСтарт: нет отметки формата.")
     version = data.get("version")
-    if not isinstance(version, int) or version > FORMAT_VERSION:
+    if type(version) is not int or version < 1:
+        raise ProjectFileError("Проект: поле «version» должно быть положительным целым числом.")
+    if version > FORMAT_VERSION:
         raise ProjectFileError("Файл сохранён в более новой версии программы.")
 
-    sp = data.get("sprite", {})
-    where = "Спрайт"
     sprite = SpriteState()
-    if sp:
+    if "sprite" in data:
+        sp = _need(data, "sprite", dict, "Проект")
+        where = "Спрайт"
         sprite = SpriteState(
             x=_need(sp, "x", float, where), y=_need(sp, "y", float, where),
             direction=_need(sp, "direction", float, where),
