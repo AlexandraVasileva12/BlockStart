@@ -58,6 +58,28 @@ def test_save_does_not_leave_tmp(tmp_path):
     assert [p.name for p in tmp_path.iterdir()] == ["p.json"]
 
 
+def test_bad_number_preserves_saved_project(tmp_path):
+    path = tmp_path / "p.json"
+    project = sample_project()
+    save_project(project, path)
+    original = path.read_bytes()
+    move = project.scripts[0].blocks[2].children[0]
+    move.params["steps"] = "далеко"
+    with pytest.raises(ProjectFileError, match="Скрипт 1, блок 3, вложенный блок 1: .*«шаги»"):
+        save_project(project, path)
+    assert path.read_bytes() == original
+    assert project_to_dict(load_project(path)) == project_to_dict(sample_project())
+    assert move.params["steps"] == "далеко"
+
+
+def test_bad_number_in_loose_block(tmp_path):
+    project = sample_project()
+    project.scripts[2].blocks[0].params["seconds"] = ""
+    with pytest.raises(ProjectFileError, match="Скрипт 3, блок 1: .*«секунды»"):
+        save_project(project, tmp_path / "p.json")
+    assert not list(tmp_path.iterdir())
+
+
 def test_missing_file(tmp_path):
     with pytest.raises(ProjectFileError, match="не найден"):
         load_project(tmp_path / "нет.json")
@@ -83,6 +105,15 @@ def test_color_array_in_project_file(tmp_path):
     path = tmp_path / "p.json"
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(ProjectFileError, match="Скрипт 2, блок 2: .*параметр «цвет»"):
+        load_project(path)
+
+
+def test_key_array_in_project_file(tmp_path):
+    data = project_to_dict(sample_project())
+    data["scripts"][1]["blocks"][0]["params"]["key"] = []
+    path = tmp_path / "p.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ProjectFileError, match="Скрипт 2, блок 1: .*параметр «клавиша»"):
         load_project(path)
 
 

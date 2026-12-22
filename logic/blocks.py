@@ -126,6 +126,8 @@ def parse_param(spec: BlockSpec, param: ParamSpec, value):
             raise ParamError(f"{where}: неизвестный цвет «{value}».")
         return value
     if param.kind == "key":
+        if not isinstance(value, str):
+            raise ParamError(f"{where} должен быть строкой с названием клавиши.")
         if value not in KEYS:
             raise ParamError(f"{where}: неизвестная клавиша «{value}».")
         return value

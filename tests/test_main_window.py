@@ -2,8 +2,9 @@ import time
 
 import pytest
 from PySide6.QtCore import QEventLoop
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
+from data.project_file import load_project
 from logic.blocks import Block, Project, Script
 from ui.main_window import MainWindow
 
@@ -78,6 +79,34 @@ def test_code_panel_follows_sprite_after_run(window):
     assert "sprite.goto(100, 0)" in window.code_view.toPlainText()
     window.reset_sprite()
     assert "sprite.goto(0, 0)" in window.code_view.toPlainText()
+
+
+@pytest.mark.parametrize("save_as", [False, True], ids=["save", "save-as"])
+def test_bad_number_keeps_unsaved_changes(window, tmp_path, monkeypatch, save_as):
+    old = tmp_path / "old.json"
+    new = tmp_path / "new.json"
+    move = Block.create("move", steps=80)
+    window.set_project(start_script(move), str(old))
+    assert window.save()
+    monkeypatch.setattr(QMessageBox, "critical", lambda *a: window.messages.append(a[1:]))
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a: (str(new), ""))
+    save = window.save_as if save_as else window.save
+    item = window.workspace.items[id(move)]
+    edit = next(part[2].widget() for part in item.parts if part[0] == "param")
+    edit.setText("далеко")
+    edit.textEdited.emit("далеко")
+    assert not save()
+    assert window.modified and window.path == str(old)
+    assert "шаги" in window.messages[-1][1]
+    assert not new.exists()
+    assert load_project(old).scripts[0].blocks[1].params["steps"] == 80
+
+    edit.setText("50")
+    edit.textEdited.emit("50")
+    assert save()
+    target = new if save_as else old
+    assert not window.modified and window.path == str(target)
+    assert load_project(target).scripts[0].blocks[1].params["steps"] == 50
 
 
 def test_field_text_is_dark_on_white(window):

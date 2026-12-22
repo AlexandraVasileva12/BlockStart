@@ -118,7 +118,10 @@ def project_from_dict(data):
 # ---------- файлы ----------
 
 def save_project(project, path):
-    text = json.dumps(project_to_dict(project), ensure_ascii=False, indent=2)
+    data = project_to_dict(project)
+    # До записи проверяем, что проект можно будет открыть, включая несцепленные блоки.
+    project_from_dict(data)
+    text = json.dumps(data, ensure_ascii=False, indent=2)
     tmp = f"{path}.tmp"
     try:
         with open(tmp, "w", encoding="utf-8") as f:

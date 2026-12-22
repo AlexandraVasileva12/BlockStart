@@ -196,16 +196,20 @@ class MainWindow(QMainWindow):
         else:
             self.set_project(project, str(path))
 
-    def save(self):
-        if self.path is None:
-            return self.save_as()
+    def _save_to(self, path):
         try:
-            save_project(self.project, self.path)
+            save_project(self.project, path)
         except ProjectFileError as err:
             QMessageBox.critical(self, "Не удалось сохранить проект", str(err))
             return False
+        self.path = path
         self.set_modified(False)
         return True
+
+    def save(self):
+        if self.path is None:
+            return self.save_as()
+        return self._save_to(self.path)
 
     def save_as(self):
         path, _ = QFileDialog.getSaveFileName(self, "Сохранить проект", "проект.json", FILE_FILTER)
@@ -213,8 +217,7 @@ class MainWindow(QMainWindow):
             return False
         if not path.lower().endswith(".json"):
             path += ".json"
-        self.path = path
-        return self.save()
+        return self._save_to(path)
 
     def closeEvent(self, event):
         if self.maybe_save():

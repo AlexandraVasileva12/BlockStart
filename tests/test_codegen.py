@@ -66,6 +66,15 @@ class FakeTurtle:
 class FakeScreen:
     def __init__(self):
         self.keys = {}
+        self.timers = []
+        self.now = 0.0
+
+    def ontimer(self, fn, delay):
+        self.timers.append((self.now + delay / 1000, fn))
+
+    def advance(self):
+        self.now, fn = self.timers.pop(0)
+        fn()
 
     def setup(self, w, h):
         pass
@@ -86,6 +95,7 @@ def run_generated(code, monkeypatch):
     fake.done = lambda: None
     fake_time = types.ModuleType("time")
     fake_time.sleep = lambda s: None
+    fake_time.monotonic = lambda: screen.now
     monkeypatch.setitem(sys.modules, "turtle", fake)
     monkeypatch.setitem(sys.modules, "time", fake_time)
     scope = {}
@@ -134,9 +144,9 @@ def test_key_scripts():
     b = Script([Block.create("on_key", key="left"), block("turn", degrees=15)])
     c = Script([Block.create("on_key", key="space"), block("show")])
     code = generate(Project([a, b, c]))
-    assert 'screen.onkey(on_key_space, "space")' in code
+    assert code.count('screen.onkey(run_space, "space")') == 1
+    assert "def run_space():\n    on_key_space()\n    on_key_space_2()" in code
     assert 'screen.onkey(on_key_left, "Left")' in code
-    assert 'screen.onkey(on_key_space_2, "space")' in code
     assert "screen.listen()" in code
     assert "on_start()" not in code
 
@@ -227,3 +237,79 @@ def test_generated_key_handler_runs(monkeypatch):
     sprite, screen = run_generated(generate(Project([script])), monkeypatch)
     screen.keys["Up"]()
     assert sprite.x == pytest.approx(25)
+
+
+def key_script(*blocks):
+    return Script([Block.create("on_key", key="space"), *blocks])
+
+
+def test_shared_key_runs_both_scripts(monkeypatch):
+    project = Project([key_script(block("move", steps=10)),
+                       key_script(block("move", steps=20))])
+    sprite, screen = run_generated(generate(project), monkeypatch)
+    it = Interpreter(project)
+    it.start(0)
+    for n in (1, 2):
+        it.press_key("space", n)
+        it.tick(n)
+        screen.keys["space"]()
+        assert sprite.x == it.sprite.x == 30 * n
+
+
+def test_shared_key_interleaves_steps(monkeypatch):
+    project = Project([key_script(block("move", steps=10), block("move", steps=10)),
+                       key_script(block("turn", degrees=90))])
+    sprite, screen = run_generated(generate(project), monkeypatch)
+    it = Interpreter(project)
+    it.start(0)
+    it.press_key("space", 0)
+    it.tick(0)
+    screen.keys["space"]()
+    assert sprite.x == it.sprite.x == 10
+    assert sprite.heading() == it.sprite.direction == 90
+    screen.advance()
+    it.tick(screen.now)
+    assert (sprite.x, sprite.y) == (it.sprite.x, it.sprite.y) == (10, 10)
+
+
+def test_shared_key_wait_and_restart(monkeypatch):
+    project = Project([key_script(block("wait", seconds=0.05), block("move", steps=10)),
+                       key_script(block("move", steps=1))])
+    sprite, screen = run_generated(generate(project), monkeypatch)
+    screen.keys["space"]()
+    assert sprite.x == 1
+    screen.keys["space"]()
+    assert sprite.x == 2
+    for _ in range(8):
+        if not screen.timers:
+            break
+        screen.advance()
+        if screen.now < 0.05:
+            assert sprite.x == 2
+    assert sprite.x == 12
+    assert not screen.timers
+
+
+def test_shared_key_loop_allows_other_script(monkeypatch):
+    loop = block("repeat", times=3, children=[block("move", steps=5)])
+    project = Project([key_script(loop), key_script(block("turn", degrees=90))])
+    sprite, screen = run_generated(generate(project), monkeypatch)
+    screen.keys["space"]()
+    assert (sprite.x, sprite.y) == (5, 0)
+    screen.advance()
+    screen.advance()
+    assert (sprite.x, sprite.y) == (5, 10)
+
+
+def test_shared_key_empty_iteration_yields(monkeypatch):
+    empty = block("if_edge", children=[block("hide")])
+    loop = block("repeat", times=2, children=[empty])
+    project = Project([key_script(loop, block("move", steps=5)), key_script(block("turn", degrees=90)),
+                       key_script()])
+    sprite, screen = run_generated(generate(project), monkeypatch)
+    screen.keys["space"]()
+    assert sprite.heading() == 90
+    screen.advance()
+    assert sprite.y == 0
+    screen.advance()
+    assert sprite.y == 5
